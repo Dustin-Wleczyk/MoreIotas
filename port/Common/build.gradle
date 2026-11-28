@@ -1,0 +1,31 @@
+plugins {
+    id 'hex.vanilla-common'
+    id 'org.jetbrains.kotlin.jvm'
+}
+
+kotlin {
+    jvmToolchain(25)
+    compilerOptions.moduleName = 'moreiotas'
+    sourceSets.main.kotlin.setSrcDirs(['src/main/java'])
+}
+
+ext.matrixLibraries = [
+    'org.jblas:jblas:1.2.5',
+    'org.ejml:ejml-simple:0.45.1',
+    'org.ejml:ejml-core:0.45.1',
+    'org.ejml:ejml-ddense:0.45.1',
+    'org.ejml:ejml-fdense:0.45.1',
+    'org.ejml:ejml-zdense:0.45.1',
+    'org.ejml:ejml-cdense:0.45.1',
+    'org.ejml:ejml-dsparse:0.45.1',
+    'org.ejml:ejml-fsparse:0.45.1',
+]
+
+dependencies {
+    matrixLibraries.each { library -> compileOnly library }
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.3.0'
+}
+
+tasks.named('compileKotlin') {
+    source(sourceSets.main.java)
+}

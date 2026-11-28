@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - '*'
+      - '!neoforge-26.3'
   pull_request:
   workflow_dispatch:
 

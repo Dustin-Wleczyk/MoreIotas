@@ -1,0 +1,47 @@
+plugins { id 'hex.acceptance' }
+version = '0.1.2+26.3.1'
+sourceSets { upstreamCommon; upstreamForge; upstreamFabric; emi; rei; jei }
+
+// MoreIotas owns the ecosystem's runtime copies of the original numeric libraries.
+evaluationDependsOn('Common')
+def matrixLibraries = project('Common').matrixLibraries
+dependencies {
+    matrixLibraries.each { library ->
+        compileOnlyApi library
+        jarJar(library) {
+            version {
+                strictly "[${library.split(':').last()}]"
+            }
+        }
+    }
+}
+
+// Retain the upstream loader references in source without advertising them from the NeoForge JAR.
+tasks.named('processResources') {
+    exclude 'moreiotasplat.accesswidener', 'moreiotasplat.mixins.json'
+}
+
+def commonSources = project('Common').sourceSets.main
+sourceSets.main {
+    java.setSrcDirs(['Neoforge/src/main/java'])
+    kotlin.setSrcDirs(['Neoforge/src/main/java'])
+    resources.setSrcDirs(['Common/src/main/resources', 'Neoforge/src/main/resources'])
+}
+tasks.named('compileKotlin') {
+    compilerOptions.moduleName = 'moreiotas-platform'
+    source(sourceSets.main.java)
+}
+dependencies {
+    compileOnlyApi project('Common')
+}
+neoForge.mods.named('moreiotas') { sourceSet commonSources }
+tasks.named('jar', Jar) {
+    from commonSources.output.classesDirs
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+}
+tasks.named('runAcceptanceServer') {
+    classpathProvider.setFrom(configurations.runtimeClasspath)
+}
+
+apply from: rootProject.file('gradle/json-resources.gradle')
+convertHexGuide('moreiotas')

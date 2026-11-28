@@ -1,0 +1,58 @@
+import blue.endless.jankson.Jankson
+import blue.endless.jankson.JsonObject
+import blue.endless.jankson.JsonGrammar
+import java.util.regex.Pattern
+import java.util.regex.Matcher
+
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'blue.endless:jankson:1.2.3' }
+}
+
+// Port of the original PKJson5Plugin filters. The old plugin cannot be resolved
+// from this project's plugin repositories and pulls unrelated publishing tools.
+// Retain its JSON5 parsing, continuation handling and key-joining rules here.
+class HexJsonFilter extends FilterReader {
+    HexJsonFilter(Reader reader) { this(reader, false) }
+    protected HexJsonFilter(Reader reader, boolean flatten) {
+        super(convert(reader, flatten))
+    }
+    private static Reader convert(Reader reader, boolean flatten) {
+        String text = reader.text.replace('\r\n', '\n')
+        text = text.replaceAll(Pattern.quote('\\' + '\n') + '\\s*', Matcher.quoteReplacement('\\' + '\n'))
+        JsonObject parsed = Jankson.builder().build().load(text)
+        if (flatten) {
+            JsonObject result = new JsonObject()
+            flattenInto('', parsed, result)
+            parsed = result
+        }
+        // Preserve translated category labels after the target key-mapping namespace change.
+        if (flatten && parsed.containsKey('category.hexcasting.binds'))
+            parsed.put('key.category.hexcasting.binds', parsed.get('category.hexcasting.binds'))
+        return new StringReader(parsed.toJson(JsonGrammar.STRICT))
+    }
+    private static void flattenInto(String prefix, JsonObject source, JsonObject output) {
+        source.each { String key, value ->
+            String joined = !prefix ? key : !key ? prefix :
+                ':_-/'.contains(prefix.substring(prefix.length() - 1)) ? prefix + key : prefix + '.' + key
+            if (value instanceof JsonObject) flattenInto(joined, value, output)
+            else output.put(joined, value)
+        }
+    }
+}
+class HexFlatteningJsonFilter extends HexJsonFilter {
+    HexFlatteningJsonFilter(Reader reader) { super(reader, true) }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    inputs.file(rootProject.file('gradle/json-resources.gradle'))
+    filesMatching('**/*.json5') {
+        if (name.endsWith('.flatten.json5')) {
+            filter(HexFlatteningJsonFilter)
+            name = name.replace('.flatten.json5', '.json')
+        } else {
+            filter(HexJsonFilter)
+            name = name.replace('.json5', '.json')
+        }
+    }
+}

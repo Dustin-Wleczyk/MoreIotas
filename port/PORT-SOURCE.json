@@ -1,0 +1,17 @@
+{
+  "upstream": "https://github.com/FallingColors/MoreIotas.git",
+  "pinned_revision": "0d96e56c3cff5657cdeeb8394ba7b0c9c6a48387",
+  "original_notice_files": {
+    "LICENSE.txt": "f213de51a391384a7ad191d9444109bdc5ccc929dccf422914bac36377a5b80a"
+  },
+  "target": {
+    "minecraft": "26.3",
+    "neoforge": "26.3.0.98",
+    "java": 25
+  },
+  "reference_rc3_jar": "moreiotas-0.1.2+26.3.1.jar",
+  "reference_rc3_sha256": "c925f34537791b684c3ebd8fc16e760c7d7553d16296b8505efd0cd7f9ba5e41",
+  "upstream_author_attribution": "talia-12 (2022)",
+  "locked_input_manifest": "dependency-lock.json",
+  "additional_packaged_notices": []
+}
