@@ -1,7 +1,7 @@
 package ram.talia.moreiotas.api;
 
 import com.google.common.base.Suppliers;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -21,7 +21,7 @@ public interface MoreIotasAPI
 		return INSTANCE.get();
 	}
 	
-	static ResourceLocation modLoc(String s) {
-		return new ResourceLocation(MOD_ID, s);
+	static Identifier modLoc(String s) {
+		return Identifier.fromNamespaceAndPath(MOD_ID,s);
 	}
 }

@@ -16,7 +16,7 @@ import ram.talia.moreiotas.api.mod.MoreIotasConfig;
 import ram.talia.moreiotas.api.matrices.MatrixConverter;
 import ram.talia.moreiotas.common.lib.hex.MoreIotasIotaTypes;
 
-public class MatrixIota extends Iota {
+public class MatrixIota extends NativePayloadIota {
     public MatrixIota(@NotNull SimpleMatrix matrix) throws MishapInvalidIota {
         super(MoreIotasIotaTypes.MATRIX, matrix);
         if (matrix.getNumRows() > MoreIotasConfig.getServer().getMaxMatrixSize() || matrix.getNumCols() > MoreIotasConfig.getServer().getMaxMatrixSize())
@@ -83,7 +83,7 @@ public class MatrixIota extends Iota {
         return tag;
     }
 
-    public static IotaType<MatrixIota> TYPE = new IotaType<>() {
+    public static NativePayloadIotaType<MatrixIota> TYPE = new NativePayloadIotaType<>() {
         @Override
         public MatrixIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
@@ -130,20 +130,29 @@ public class MatrixIota extends Iota {
 
         private SimpleMatrix deserialise(CompoundTag ctag) throws IllegalArgumentException {
 
-            if (!ctag.contains(TAG_ROWS) || !ctag.contains(TAG_COLS) || !ctag.contains(TAG_MAT))
-                throw new IllegalArgumentException("expected tags \"rows\": int, \"cols\": int, and \"mat\": list(list(double))");
-
-            int rows = ctag.getInt(TAG_ROWS);
-            int cols = ctag.getInt(TAG_COLS);
+            int rows = ctag.getIntOr(TAG_ROWS, -1);
+            int cols = ctag.getIntOr(TAG_COLS, -1);
+            int limit = MoreIotasConfig.getServer().getMaxMatrixSize();
+            if (rows < 0 || cols < 0 || rows > limit || cols > limit
+                    || !(ctag.get(TAG_MAT) instanceof ListTag list) || list.size() != rows) {
+                throw new IllegalArgumentException("Invalid matrix dimensions or row count");
+            }
+            for (Tag entry : list) {
+                if (!(entry instanceof ListTag row) || row.size() != cols) {
+                    throw new IllegalArgumentException("Invalid matrix row width");
+                }
+                for (Tag element : row) {
+                    if (!(element instanceof DoubleTag)) {
+                        throw new IllegalArgumentException("Expected a double matrix element");
+                    }
+                }
+            }
 
             var mat = new SimpleMatrix(rows, cols);
-
-            var list = ctag.getList(TAG_MAT, Tag.TAG_LIST);
-
             for (int i = 0; i < rows; i++) {
-                var curList = list.getList(i);
+                var row = list.getListOrEmpty(i);
                 for (int j = 0; j < cols; j++) {
-                    mat.set(i, j, curList.getDouble(j));
+                    mat.set(i, j, row.getDoubleOr(j, 0));
                 }
             }
 

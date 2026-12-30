@@ -2,7 +2,7 @@ package ram.talia.moreiotas.common.lib.hex
 
 import at.petrak.hexcasting.api.casting.iota.Iota
 import at.petrak.hexcasting.api.casting.iota.IotaType
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import org.jetbrains.annotations.ApiStatus
 import ram.talia.moreiotas.api.MoreIotasAPI.modLoc
 import ram.talia.moreiotas.api.casting.iota.*
@@ -11,13 +11,13 @@ import java.util.function.BiConsumer
 object MoreIotasIotaTypes {
     @JvmStatic
     @ApiStatus.Internal
-    fun registerTypes(r: BiConsumer<IotaType<*>, ResourceLocation>) {
+    fun registerTypes(r: BiConsumer<IotaType<*>, Identifier>) {
         for ((key, value) in TYPES) {
             r.accept(value, key)
         }
     }
 
-    private val TYPES: MutableMap<ResourceLocation, IotaType<*>> = LinkedHashMap()
+    private val TYPES: MutableMap<Identifier, IotaType<*>> = LinkedHashMap()
 
     @JvmField
     val STRING: IotaType<StringIota> = type("string", StringIota.TYPE)

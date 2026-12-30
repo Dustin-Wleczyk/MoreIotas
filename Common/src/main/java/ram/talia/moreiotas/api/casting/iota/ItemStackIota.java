@@ -1,135 +1,176 @@
 package ram.talia.moreiotas.api.casting.iota;
 
+import at.petrak.hexcasting.api.casting.eval.CastingEnvironment;
 import at.petrak.hexcasting.api.casting.iota.Iota;
 import at.petrak.hexcasting.api.casting.iota.IotaType;
-import at.petrak.hexcasting.api.utils.HexUtils;
-import net.minecraft.core.registries.BuiltInRegistries;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayDeque;
-import java.util.Objects;
-import java.util.Optional;
-
-import static ram.talia.moreiotas.common.lib.hex.MoreIotasIotaTypes.ITEM_STACK;
+import ram.talia.moreiotas.xplat.IXplatAbstractions;
 
 public class ItemStackIota extends Iota {
+    private static final String TAG_STACK_ID = "moreiotas:stack_id";
+    private static final String TAG_STACK_COUNT = "moreiotas:stack_count";
+    private static final String TAG_STACK_TAG = "moreiotas:stack_tag";
+    private static final int LEGACY_DATA_VERSION = 3465; // Upstream Minecraft 1.20.1
+
+    private final ItemStack stack;
+
     private ItemStackIota(ItemStack stack) {
-        super(ITEM_STACK, stack);
+        super(() -> TYPE);
+        this.stack = stack;
     }
 
     public ItemStack getItemStack() {
-        return (ItemStack) this.payload;
-    }
-
-
-    @Override
-    protected boolean toleratesOther(Iota iota) {
-        return iota instanceof ItemStackIota iiota && ItemStack.matches(this.getItemStack(), iiota.getItemStack());
+        return stack;
     }
 
     @Override
+    protected boolean toleratesOther(Iota that) {
+        return that instanceof ItemStackIota other && ItemStack.matches(stack, other.stack);
+    }
+
+    @Override
+    public int hashCode() {
+        return stack.isEmpty() ? 0 : ItemStack.hashItemAndComponents(stack);
+    }
+
+    @Override
+    public boolean isTruthy(CastingEnvironment env) {
+        return isTruthy();
+    }
+
     public boolean isTruthy() {
-        return !this.getItemStack().isEmpty();
+        return !stack.isEmpty();
     }
 
     @Override
-    public @NotNull Tag serialize() {
-        var tag = new CompoundTag();
-        var stack = this.getItemStack();
-        ResourceLocation item = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        tag.putString(TAG_STACK_ID, item.toString());
-        tag.putInt(TAG_STACK_COUNT, stack.getCount());
-        if (stack.getTag() != null) {
-            tag.put(TAG_STACK_TAG, stack.getTag().copy());
+    public Component display() {
+        if (stack.isEmpty()) {
+            return Component.translatable("moreiotas.tooltip.stack.empty").withColor(0x1e90ff);
         }
-        return tag;
+        return Component.translatable("moreiotas.tooltip.stack.format", stack.getCount(), stack.getDisplayName())
+                .withColor(0x1e90ff);
     }
 
     public static ItemStackIota createFiltered(ItemStack originalStack) {
-        var stack = originalStack.copy();
-
-        var workQueue = new ArrayDeque<Tag>();
-
-        if (stack.hasTag()) {
-            assert stack.getTag() != null;
-            workQueue.addLast(stack.getTag());
-        }
-
-        while (!workQueue.isEmpty()) {
-            var next = workQueue.removeFirst();
-
-            if (next instanceof ListTag list) {
-                workQueue.addAll(list);
-            }
-
-            if (next instanceof CompoundTag ctag) {
-                if (ctag.contains(TAG_STACK_ID)) {
-                    ctag.remove(TAG_STACK_ID);
-                    ctag.remove(TAG_STACK_COUNT);
-                    ctag.remove(TAG_STACK_TAG);
-                }
-
-                for (var key : ctag.getAllKeys()) {
-                    workQueue.add(Objects.requireNonNull(ctag.get(key)));
-                }
-            }
-        }
-
-        return new ItemStackIota(stack);
+        return new ItemStackIota(filter(originalStack));
     }
 
-    public static IotaType<ItemStackIota> TYPE = new IotaType<>() {
-        @Override
-        public ItemStackIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
-            var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
+    private static ItemStack filter(ItemStack original) {
+        if (original.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
 
-            if (ctag.isEmpty())
-                return new ItemStackIota(ItemStack.EMPTY);
+        var copy = original.copy();
+        var customData = copy.get(DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            copy.set(DataComponents.CUSTOM_DATA, customData.update(ItemStackIota::stripLegacyStacks));
+        }
 
-            var item = BuiltInRegistries.ITEM.get(new ResourceLocation(ctag.getString(TAG_STACK_ID)));
-            var count = ctag.getInt(TAG_STACK_COUNT);
-            Optional<CompoundTag> stackTag = Optional.empty();
-            if (ctag.contains(TAG_STACK_TAG, Tag.TAG_COMPOUND)) {
-                stackTag = Optional.of(ctag.getCompound(TAG_STACK_TAG));
-                item.verifyTagAfterLoad(stackTag.get());
+        IXplatAbstractions.INSTANCE.filterHexStackComponents(copy, ItemStackIota::stripStackIota);
+
+        var container = copy.get(DataComponents.CONTAINER);
+        if (container != null) {
+            copy.set(DataComponents.CONTAINER, container.copyWithContents(container.itemCopies().map(ItemStackIota::filter)));
+        }
+        var bundle = copy.get(DataComponents.BUNDLE_CONTENTS);
+        if (bundle != null) {
+            copy.set(DataComponents.BUNDLE_CONTENTS, bundle.copyWithContents(bundle.itemCopies().map(ItemStackIota::filter)));
+        }
+        var projectiles = copy.get(DataComponents.CHARGED_PROJECTILES);
+        if (projectiles != null) {
+            copy.set(DataComponents.CHARGED_PROJECTILES,
+                    projectiles.copyWithContents(projectiles.itemCopies().map(ItemStackIota::filter)));
+        }
+        return copy;
+    }
+
+    private static Iota stripStackIota(Iota iota) {
+        return iota instanceof ItemStackIota ? new ItemStackIota(ItemStack.EMPTY) : iota;
+    }
+
+    private static void stripLegacyStacks(CompoundTag root) {
+        var work = new ArrayDeque<Tag>();
+        work.add(root);
+        while (!work.isEmpty()) {
+            switch (work.removeFirst()) {
+                case CompoundTag compound -> {
+                    if (compound.contains(TAG_STACK_ID)) {
+                        compound.remove(TAG_STACK_ID);
+                        compound.remove(TAG_STACK_COUNT);
+                        compound.remove(TAG_STACK_TAG);
+                    }
+                    compound.keySet().forEach(key -> work.add(compound.get(key)));
+                }
+                case ListTag list -> work.addAll(list);
+                default -> {}
             }
+        }
+    }
 
-            ItemStack stack = new ItemStack(item, count);
+    private static DataResult<ItemStack> readLegacy(Dynamic<?> dynamic) {
+        var ops = dynamic.getOps() instanceof RegistryOps<?> registryOps
+                ? registryOps.withParent(NbtOps.INSTANCE) : NbtOps.INSTANCE;
+        if (!(dynamic.convert(NbtOps.INSTANCE).getValue() instanceof CompoundTag payload)
+                || payload.getString(TAG_STACK_ID).isEmpty() || payload.getInt(TAG_STACK_COUNT).isEmpty()) {
+            return DataResult.error(() -> "Expected original MoreIotas item ID and count");
+        }
 
-            stackTag.ifPresent(stack::setTag);
+        int count = payload.getIntOr(TAG_STACK_COUNT, 0);
+        if (count <= 0 || payload.getStringOr(TAG_STACK_ID, "").equals("minecraft:air")) {
+            return DataResult.success(ItemStack.EMPTY);
+        }
 
-            return new ItemStackIota(stack);
+        var legacy = new CompoundTag();
+        legacy.putString("id", payload.getStringOr(TAG_STACK_ID, ""));
+        legacy.putByte("Count", (byte) Math.min(count, Byte.MAX_VALUE));
+        payload.getCompound(TAG_STACK_TAG).ifPresent(tag -> legacy.put("tag", tag.copy()));
+        var fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<Tag>(NbtOps.INSTANCE, legacy),
+                LEGACY_DATA_VERSION, SharedConstants.getCurrentVersion().dataVersion().version());
+        if (!(fixed.getValue() instanceof CompoundTag updated)) {
+            return DataResult.error(() -> "Expected migrated item stack compound");
+        }
+        updated.putInt("count", count);
+        return ItemStack.CODEC.parse(ops, updated);
+    }
+
+    public static final IotaType<ItemStackIota> TYPE = new IotaType<>() {
+        private final MapCodec<ItemStackIota> data = Codec.withAlternative(
+                        ItemStack.OPTIONAL_CODEC, Codec.PASSTHROUGH.flatXmap(
+                                ItemStackIota::readLegacy,
+                                stack -> DataResult.error(() -> "Original MoreIotas item stacks are import-only")))
+                .xmap(ItemStackIota::new, ItemStackIota::getItemStack).fieldOf("value");
+
+        @Override
+        public MapCodec<ItemStackIota> codec() {
+            return data;
         }
 
         @Override
-        public Component display(Tag tag) {
-            if (!(tag instanceof CompoundTag)) {
-                return Component.translatable("hexcasting.spelldata.unknown");
-            }
-
-            var stack = deserialize(tag, null).getItemStack();
-
-            if (stack.isEmpty())
-                return Component.translatable("moreiotas.tooltip.stack.empty").withStyle(Style.EMPTY.withColor(0x1E90FF));
-
-            return Component.translatable("moreiotas.tooltip.stack.format", stack.getCount(), stack.getDisplayName()).withStyle(Style.EMPTY.withColor(0x1E90FF));
+        public StreamCodec<RegistryFriendlyByteBuf, ItemStackIota> streamCodec() {
+            return ItemStack.OPTIONAL_STREAM_CODEC.map(ItemStackIota::new, ItemStackIota::getItemStack);
         }
 
         @Override
         public int color() {
-            return 0xFF_1E90FF;
+            return 0xff1e90ff;
         }
     };
-
-    private static final String TAG_STACK_ID = "moreiotas:stack_id";
-    private static final String TAG_STACK_COUNT = "moreiotas:stack_count";
-    private static final String TAG_STACK_TAG = "moreiotas:stack_tag";
 }

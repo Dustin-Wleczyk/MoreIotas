@@ -1,4 +1,5 @@
 {
+  "hexcasting.mishap.invalid_value.writable_book_size": "a writable book with at most 100 pages of at most 1024 characters each",
   "hexcasting.mishap.invalid_value.matrix.nonsingular": "a non-singular matrix.",
 
   "hexcasting.iota.moreiotas:string": "String",

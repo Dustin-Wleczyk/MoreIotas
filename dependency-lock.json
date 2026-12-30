@@ -1,15 +1,15 @@
 [
   {
     "scope": "pinned-base",
-    "coordinate": "at.petrak.hexcasting:hexcasting:1.0.0+26.3.r34.e4eb6b46ee9b",
-    "path": "at/petrak/hexcasting/hexcasting/1.0.0+26.3.r34.e4eb6b46ee9b/hexcasting-1.0.0+26.3.r34.e4eb6b46ee9b.jar",
-    "sha256": "e4eb6b46ee9b307ce553542f155f564f3e7b27260ee5ea892a71d88c6d9f519e"
+    "coordinate": "at.petrak.hexcasting:hexcasting:1.0.0+26.3.r35.2c710261421d",
+    "path": "at/petrak/hexcasting/hexcasting/1.0.0+26.3.r35.2c710261421d/hexcasting-1.0.0+26.3.r35.2c710261421d.jar",
+    "sha256": "2c710261421dbd414c0f42f3c8608d163094c44f21bc006636b058e0a606c850"
   },
   {
     "scope": "pinned-base",
-    "coordinate": "at.petrak.hexcasting:hexcasting:1.0.0+26.3.r34.e4eb6b46ee9b",
-    "path": "at/petrak/hexcasting/hexcasting/1.0.0+26.3.r34.e4eb6b46ee9b/hexcasting-1.0.0+26.3.r34.e4eb6b46ee9b.pom",
-    "sha256": "75933bc29a5414cd78965e98ddcf9eb65dd0cef38ccc49d670e2ae7011df9412"
+    "coordinate": "at.petrak.hexcasting:hexcasting:1.0.0+26.3.r35.2c710261421d",
+    "path": "at/petrak/hexcasting/hexcasting/1.0.0+26.3.r35.2c710261421d/hexcasting-1.0.0+26.3.r35.2c710261421d.pom",
+    "sha256": "3e1793d25e0f3c43c74c60f219a07e8e478278f60b659ceb9c74e299e367fe30"
   },
   {
     "scope": "moreiotas-runtime",

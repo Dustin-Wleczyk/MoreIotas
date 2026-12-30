@@ -148,12 +148,12 @@ fun List<Iota>.getNumOrVecOrMatrix(idx: Int, argc: Int = 0): Anyone<Double, Vec3
     }
 }
 
-fun List<Iota>.getEntityType(idx: Int, argc: Int = 0): EntityType<*> {
+fun List<Iota>.getEntityType(idx: Int, argc: Int = 0, world:net.minecraft.server.level.ServerLevel? = null): EntityType<*> {
     val x = this.getOrElse(idx) { throw MishapNotEnoughArgs(idx + 1, this.size) }
     if (x is EntityTypeIota)
         return x.entityType
     if (x is EntityIota)
-        return x.entity.type
+        return x.getEntity(world ?: throw MishapInvalidIota.ofType(x,if(argc==0)idx else argc-(idx+1),"type.entity"))?.type ?: throw MishapInvalidIota.ofType(x,if(argc==0)idx else argc-(idx+1),"type.entity")
     throw MishapInvalidIota.ofType(x, if (argc == 0) idx else argc - (idx + 1), "type.entity")
 }
 

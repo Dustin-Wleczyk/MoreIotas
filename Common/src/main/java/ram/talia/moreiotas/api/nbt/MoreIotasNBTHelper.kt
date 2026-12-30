@@ -20,9 +20,9 @@ fun ListTag.toIotaList(level: ServerLevel): MutableList<Iota> {
 	for (patTag in this) {
 		val tag = patTag.asCompound
 		if (tag.size() != 1) {
-			out.add(PatternIota(HexPattern.fromNBT(tag)))
+			out.add(PatternIota(HexPattern.CODEC.parse(net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE,level.registryAccess()),tag).getOrThrow()))
 		} else {
-			out.add(IotaType.deserialize(tag, level))
+			out.add(IotaType.TYPED_CODEC.parse(net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE,level.registryAccess()),tag).getOrThrow())
 		}
 	}
 	return out
@@ -32,7 +32,7 @@ fun ListTag.toIotaList(level: ServerLevel): MutableList<Iota> {
 fun List<Iota>.toNbtList(): ListTag {
 	val patsTag = ListTag()
 	for (pat in this) {
-		patsTag.add(IotaType.serialize(pat))
+		patsTag.add(IotaType.TYPED_CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE,pat).getOrThrow())
 	}
 	return patsTag
 }
@@ -41,7 +41,7 @@ inline fun <reified T : Entity> ListTag.toEntityList(level: ServerLevel): Mutabl
 	val out = ArrayList<T>()
 
 	for (eTag in this) {
-		val uuid = NbtUtils.loadUUID(eTag)
+		val uuid = net.minecraft.core.UUIDUtil.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE,eTag).getOrThrow()
 		val entity = level.getEntity(uuid)
 
 		if (entity != null && entity.isAlive && entity is T)
@@ -56,7 +56,7 @@ fun List<Entity>.toNbtList(): ListTag {
 	val listTag = ListTag()
 
 	for (entity in this) {
-		listTag.add(NbtUtils.createUUID(entity.uuid))
+		listTag.add(net.minecraft.core.UUIDUtil.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE,entity.uuid).getOrThrow())
 	}
 
 	return listTag

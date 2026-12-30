@@ -1,6 +1,6 @@
 package ram.talia.moreiotas.api.mod
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import ram.talia.moreiotas.api.MoreIotasAPI
 
 object MoreIotasConfig {
@@ -33,10 +33,10 @@ object MoreIotasConfig {
     }
 
     // Simple extensions for resource location configs
-    fun anyMatch(keys: List<String>, key: ResourceLocation): Boolean {
+    fun anyMatch(keys: List<String>, key: Identifier): Boolean {
         for (s in keys) {
-            if (ResourceLocation.isValidResourceLocation(s)) {
-                val rl = ResourceLocation(s)
+            if (Identifier.tryParse(s)!=null) {
+                val rl = Identifier.parse(s)
                 if (rl == key) {
                     return true
                 }
@@ -45,7 +45,7 @@ object MoreIotasConfig {
         return false
     }
 
-    fun noneMatch(keys: List<String>, key: ResourceLocation): Boolean {
+    fun noneMatch(keys: List<String>, key: Identifier): Boolean {
         return !anyMatch(keys, key)
     }
 

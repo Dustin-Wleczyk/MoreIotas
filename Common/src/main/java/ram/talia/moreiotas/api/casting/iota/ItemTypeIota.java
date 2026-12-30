@@ -1,7 +1,6 @@
 package ram.talia.moreiotas.api.casting.iota;
 
 import at.petrak.hexcasting.api.casting.iota.Iota;
-import at.petrak.hexcasting.api.casting.iota.IotaType;
 import at.petrak.hexcasting.api.utils.HexUtils;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.ChatFormatting;
@@ -9,7 +8,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -21,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 
 import static ram.talia.moreiotas.common.lib.hex.MoreIotasIotaTypes.ITEM_TYPE;
 
-public class ItemTypeIota extends Iota {
+public class ItemTypeIota extends NativePayloadIota {
     public ItemTypeIota(@NotNull Item item) {
         super(ITEM_TYPE, Either.left(item));
     }
@@ -90,20 +89,20 @@ public class ItemTypeIota extends Iota {
         });
     }
 
-    public static IotaType<ItemTypeIota> TYPE = new IotaType<>() {
+    public static NativePayloadIotaType<ItemTypeIota> TYPE = new NativePayloadIotaType<>() {
         @Nullable
         @Override
         public ItemTypeIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var ctag = HexUtils.downcast(tag, CompoundTag.TYPE);
 
             if (ctag.contains(TAG_ITEM)) {
-                var typeLocation = ResourceLocation.read(ctag.getString(TAG_ITEM));
-                var type = typeLocation.map(BuiltInRegistries.ITEM::get).get().left();
+                var typeLocation = Identifier.tryParse(ctag.getStringOr(TAG_ITEM,""));
+                var type = java.util.Optional.ofNullable(typeLocation==null?null:BuiltInRegistries.ITEM.getOptional(typeLocation).orElse(null));
 
                 return type.map(ItemTypeIota::new).orElse(null);
             } else if (ctag.contains(TAG_BLOCK)) {
-                var typeLocation = ResourceLocation.read(ctag.getString(TAG_BLOCK));
-                var type = typeLocation.map(BuiltInRegistries.BLOCK::get).get().left();
+                var typeLocation = Identifier.tryParse(ctag.getStringOr(TAG_BLOCK,""));
+                var type = java.util.Optional.ofNullable(typeLocation==null?null:BuiltInRegistries.BLOCK.getOptional(typeLocation).orElse(null));
 
                 return type.map(ItemTypeIota::new).orElse(null);
             }
@@ -117,14 +116,14 @@ public class ItemTypeIota extends Iota {
                 return Component.translatable("hexcasting.spelldata.unknown");
             }
             if (ctag.contains(TAG_ITEM)) {
-                var typeLocation = ResourceLocation.read(ctag.getString(TAG_ITEM));
-                var type = typeLocation.map(BuiltInRegistries.ITEM::get).get().left();
+                var typeLocation = Identifier.tryParse(ctag.getStringOr(TAG_ITEM,""));
+                var type = java.util.Optional.ofNullable(typeLocation==null?null:BuiltInRegistries.ITEM.getOptional(typeLocation).orElse(null));
 
-                return type.map(t -> t.getDescription().copy().withStyle(ChatFormatting.GOLD))
+                return type.map(t -> t.getDefaultInstance().getHoverName().copy().withStyle(ChatFormatting.GOLD))
                         .orElse(Component.translatable("hexcasting.spelldata.unknown"));
             } else if (ctag.contains(TAG_BLOCK)) {
-                var typeLocation = ResourceLocation.read(ctag.getString(TAG_BLOCK));
-                var type = typeLocation.map(BuiltInRegistries.BLOCK::get).get().left();
+                var typeLocation = Identifier.tryParse(ctag.getStringOr(TAG_BLOCK,""));
+                var type = java.util.Optional.ofNullable(typeLocation==null?null:BuiltInRegistries.BLOCK.getOptional(typeLocation).orElse(null));
 
                 return type.map(b -> b.getName().withStyle(ChatFormatting.GOLD))
                         .orElse(Component.translatable("hexcasting.spelldata.unknown"));

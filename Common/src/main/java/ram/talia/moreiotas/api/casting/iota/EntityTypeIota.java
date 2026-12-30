@@ -8,7 +8,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import org.jetbrains.annotations.NotNull;
@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 
 import static ram.talia.moreiotas.common.lib.hex.MoreIotasIotaTypes.ENTITY_TYPE;
 
-public class EntityTypeIota extends Iota {
+public class EntityTypeIota extends NativePayloadIota {
     public EntityTypeIota(@NotNull EntityType<?> entityType) {
         super(ENTITY_TYPE, entityType);
     }
@@ -42,14 +42,14 @@ public class EntityTypeIota extends Iota {
         return StringTag.valueOf(BuiltInRegistries.ENTITY_TYPE.getKey(this.getEntityType()).toString());
     }
 
-    public static IotaType<EntityTypeIota> TYPE = new IotaType<>() {
+    public static NativePayloadIotaType<EntityTypeIota> TYPE = new NativePayloadIotaType<>() {
         @Nullable
         @Override
         public EntityTypeIota deserialize(Tag tag, ServerLevel world) throws IllegalArgumentException {
             var stag = HexUtils.downcast(tag, StringTag.TYPE);
 
-            var typeLocation = ResourceLocation.read(stag.getAsString());
-            var type = typeLocation.map(BuiltInRegistries.ENTITY_TYPE::get).get().left();
+            var typeLocation = Identifier.tryParse(stag.value());
+            var type = java.util.Optional.ofNullable(typeLocation==null?null:BuiltInRegistries.ENTITY_TYPE.getOptional(typeLocation).orElse(null));
 
             return type.map(EntityTypeIota::new).orElse(null);
         }
@@ -59,8 +59,8 @@ public class EntityTypeIota extends Iota {
             if (!(tag instanceof StringTag stag)) {
                 return Component.translatable("hexcasting.spelldata.unknown");
             }
-            var typeLocation = ResourceLocation.read(stag.getAsString());
-            var type = typeLocation.map(BuiltInRegistries.ENTITY_TYPE::get).get().left();
+            var typeLocation = Identifier.tryParse(stag.value());
+            var type = java.util.Optional.ofNullable(typeLocation==null?null:BuiltInRegistries.ENTITY_TYPE.getOptional(typeLocation).orElse(null));
 
             return type.map(t -> t.getDescription().copy().append(" ").append(Component.translatable("moreiotas.spelldata.entity_type")).withStyle(ChatFormatting.DARK_AQUA))
                        .orElse(Component.translatable("hexcasting.spelldata.unknown"));

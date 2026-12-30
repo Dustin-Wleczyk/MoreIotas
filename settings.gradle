@@ -1,20 +1,21 @@
-pluginManagement {
-    repositories {
-        gradlePluginPortal()
-        maven {
-            name = 'Fabric'
-            url = 'https://maven.fabricmc.net/'
-        }
-        maven {
-            name = 'Sponge Snapshots'
-            url = 'https://repo.spongepowered.org/repository/maven-public/'
-        }
-    }
+pluginManagement { repositories { gradlePluginPortal() } }
+rootProject.name = 'moreiotas'
+includeBuild('build-logic')
+include(':Common')
 
-    plugins {
-        id "org.jetbrains.kotlin.jvm" version kotlinVersion
+
+def supplied = providers.gradleProperty('hexLocalMaven').orNull
+if (supplied == null || !new File(supplied).isAbsolute()) {
+    throw new GradleException('Pass an absolute -PhexLocalMaven path for the verified export repository')
+}
+def localRepo = new File(supplied)
+def locked = new groovy.json.JsonSlurper().parse(file('dependency-lock.json'))
+locked.each { item ->
+    def input = new File(localRepo, item.path)
+    def digest = java.security.MessageDigest.getInstance('SHA-256')
+    input.withInputStream { stream -> digest.update(stream.bytes) }
+    if (digest.digest().encodeHex().toString() != item.sha256) {
+        throw new GradleException("Maven input digest differs for ${item.coordinate} at ${item.path}")
     }
 }
 
-rootProject.name = 'MoreIotas'
-include("Common", "Fabric", "Forge")
