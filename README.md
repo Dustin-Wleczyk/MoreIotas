@@ -27,7 +27,7 @@ No addon-specific optional loader dependencies are declared.
 
 ### Pinned local build and verification inputs
 
-- `at.petrak.hexcasting:hexcasting:1.0.0+26.3.r35.2c710261421d` (pinned-base)
+- `at.petrak.hexcasting:hexcasting:1.0.0+26.3.r35.8c7ca0dc8cf1` (pinned-base)
 - `com.klikli_dev:modonomicon-26.3-neoforge:2.23.1` (moreiotas-runtime)
 
 ## Notices
